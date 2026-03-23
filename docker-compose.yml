@@ -92,6 +92,38 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
+
+  # FIWARE Warehouse Management Flask Application
+  warehouse-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: warehouse
+    container_name: fiware-warehouse-app
+    depends_on:
+      - orion-v2
+      - mongo-db
+      - tutorial
+    networks:
+      - default
+    ports:
+      - "5000:5000" # Flask app
+    environment:
+      - "ORION_URL=http://orion:${ORION_PORT}"
+      - "MONGO_URL=mongodb://mongo-db:${MONGO_DB_PORT}"
+      - "TUTORIAL_URL=http://tutorial:${TUTORIAL_APP_PORT}"
+      - "LOW_STOCK_THRESHOLD=10"
+      - "FLASK_ENV=development"
+      - "FLASK_DEBUG=False"
+    volumes:
+      - .:/app
+    healthcheck:
+      test: curl --fail -s http://warehouse:5000/health || exit 1
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
     
 
 networks:
